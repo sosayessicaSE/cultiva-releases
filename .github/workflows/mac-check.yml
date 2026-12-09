@@ -1,0 +1,50 @@
+name: Mac check
+# One-off test of the released Mac app on a free macOS runner (public repo). Signed-out flows only.
+on:
+  push:
+    branches: [claude/project-thread-40gbyy]
+    paths: [mac-check/**, .github/workflows/mac-check.yml]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download like a browser would (quarantined)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sw_vers; uname -m
+          gh release download v0.4.3 -R ${{ github.repository }} -p 'Cultiva-0.4.3-mac-arm64.dmg'
+          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" Cultiva-0.4.3-mac-arm64.dmg
+      - name: Gatekeeper and signature
+        run: |
+          spctl -a -vv -t open --context context:primary-signature Cultiva-0.4.3-mac-arm64.dmg || true
+          hdiutil attach -nobrowse -mountpoint /Volumes/Cultiva Cultiva-0.4.3-mac-arm64.dmg
+          ditto /Volumes/Cultiva/Cultiva.app /Applications/Cultiva.app
+          hdiutil detach /Volumes/Cultiva
+          xattr -l /Applications/Cultiva.app | head -3
+          echo "--- spctl"; spctl -a -vv -t exec /Applications/Cultiva.app
+          echo "--- stapler"; xcrun stapler validate /Applications/Cultiva.app
+          echo "--- codesign"; codesign --verify --deep --strict --verbose=2 /Applications/Cultiva.app
+          codesign -dv /Applications/Cultiva.app 2>&1 | grep -E "Authority|TeamIdentifier|Timestamp"
+      - name: First open from Finder (looks for any warning dialog)
+        run: |
+          mkdir -p shots
+          open /Applications/Cultiva.app; sleep 12
+          screencapture -x shots/0-first-open-fullscreen.png
+          pgrep -lf Cultiva.app || (echo "::error::App not running after open"; exit 1)
+          osascript -e 'tell application "System Events" to get name of every process whose name contains "CoreServicesUIAgent"' || true
+          osascript -e 'quit app "Cultiva"' || pkill -f Cultiva.app; sleep 3
+      - run: npm i --no-save --no-audit --no-fund playwright@1.49.1
+      - name: Light mode
+        run: THEME=light node mac-check/check.cjs
+      - name: Dark mode
+        if: always()
+        run: |
+          osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true' || defaults write -g AppleInterfaceStyle Dark
+          sleep 2; THEME=dark node mac-check/check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-shots, path: shots/ }
