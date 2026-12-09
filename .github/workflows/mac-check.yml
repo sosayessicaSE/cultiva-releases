@@ -33,11 +33,12 @@ jobs:
         timeout-minutes: 3
         run: |
           mkdir -p shots
-          open /Applications/Cultiva.app; sleep 12
-          screencapture -x shots/0-first-open-fullscreen.png
+          (open /Applications/Cultiva.app > open.log 2>&1 &) ; sleep 15
+          cat open.log || true
+          perl -e 'alarm 10; exec @ARGV' screencapture -x shots/0-first-open-fullscreen.png || echo "screencapture unavailable"
           pgrep -lf Cultiva.app || (echo "::error::App not running after open"; exit 1)
           pgrep -lf CoreServicesUIAgent && echo "(a Gatekeeper dialog process is running)" || echo "No Gatekeeper dialog process"
-          pkill -f Cultiva.app; sleep 3
+          pkill -f Cultiva.app || true; pkill -x open || true; sleep 3
       - run: npm i --no-save --no-audit --no-fund playwright@1.49.1
       - name: Light mode
         timeout-minutes: 5

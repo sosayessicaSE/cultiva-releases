@@ -4,7 +4,7 @@ const { execSync } = require("child_process");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const theme = process.env.THEME || "light";
 const shot = (n) => `shots/${theme}-${n}.png`;
-const screen = (n) => { try { execSync(`screencapture -x shots/${theme}-${n}-fullscreen.png`); } catch {} };
+const screen = (n) => { try { execSync(`screencapture -x shots/${theme}-${n}-fullscreen.png`, { timeout: 8000 }); } catch {} };
 const out = [];
 const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS" : "FAIL"} [${theme}] ${name}${detail ? " :: " + detail : ""}`); };
 
