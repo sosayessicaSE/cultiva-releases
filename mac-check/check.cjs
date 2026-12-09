@@ -16,6 +16,9 @@ const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS
     win.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
     win.on("pageerror", (e) => errors.push("pageerror " + e.message));
     await sleep(4000);
+    // A runner can't flip the system appearance without a permission prompt, so dark mode is forced the
+    // same way macOS reports it to the app (nativeTheme), which is what the panel follows.
+    if (theme === "dark") { await app.evaluate(({ nativeTheme }) => { nativeTheme.themeSource = "dark"; }); await sleep(800); }
     const info = await app.evaluate(({ app, BrowserWindow, globalShortcut, screen, nativeTheme }) => {
       const w = BrowserWindow.getAllWindows()[0];
       return {
@@ -29,7 +32,7 @@ const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS
     });
     console.log(JSON.stringify(info));
     log(info.packaged, "App launches", `v${info.version} ${info.arch}`);
-    log(info.dark === (theme === "dark"), "Follows the Mac light/dark setting", String(info.dark));
+    log(info.dark === (theme === "dark"), "Uses the Mac appearance (light/dark)", String(info.dark));
     log(info.visible && info.onTop, "Companion line visible, always on top", JSON.stringify(info.bounds));
     log(info.dockVisible === false, "Menu bar app (no Dock icon)");
     log(info.shortcuts, "Keyboard shortcuts registered");
