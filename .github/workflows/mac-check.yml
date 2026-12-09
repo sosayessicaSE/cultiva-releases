@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -16,12 +16,12 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           sw_vers; uname -m
-          gh release download v0.4.3 -R ${{ github.repository }} -p 'Cultiva-0.4.3-mac-arm64.dmg'
-          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" Cultiva-0.4.3-mac-arm64.dmg
+          gh release download v0.4.3 -R ${{ github.repository }} -p 'Cultiva-0.4.3-mac-x64.dmg'
+          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" Cultiva-0.4.3-mac-x64.dmg
       - name: Gatekeeper and signature
         run: |
-          spctl -a -vv -t open --context context:primary-signature Cultiva-0.4.3-mac-arm64.dmg || true
-          hdiutil attach -nobrowse -mountpoint /Volumes/Cultiva Cultiva-0.4.3-mac-arm64.dmg
+          spctl -a -vv -t open --context context:primary-signature Cultiva-0.4.3-mac-x64.dmg || true
+          hdiutil attach -nobrowse -mountpoint /Volumes/Cultiva Cultiva-0.4.3-mac-x64.dmg
           ditto /Volumes/Cultiva/Cultiva.app /Applications/Cultiva.app
           hdiutil detach /Volumes/Cultiva
           xattr -l /Applications/Cultiva.app | head -3
