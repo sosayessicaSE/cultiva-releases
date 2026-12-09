@@ -9,7 +9,7 @@ const out = [];
 const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS" : "FAIL"} [${theme}] ${name}${detail ? " :: " + detail : ""}`); };
 
 (async () => {
-  const app = await electron.launch({ executablePath: "/Applications/Cultiva.app/Contents/MacOS/cultiva", timeout: 60000 });
+  const app = await electron.launch({ executablePath: "/Applications/Cultiva.app/Contents/MacOS/cultiva", timeout: 60000, colorScheme: null });
   const errors = [];
   try {
     const win = await app.firstWindow();
@@ -19,6 +19,8 @@ const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS
     // A runner can't flip the system appearance without a permission prompt, so dark mode is forced the
     // same way macOS reports it to the app (nativeTheme), which is what the panel follows.
     if (theme === "dark") { await app.evaluate(({ nativeTheme }) => { nativeTheme.themeSource = "dark"; }); await sleep(800); }
+    const pageDark = await win.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+    console.log("page prefers dark:", pageDark);
     const info = await app.evaluate(({ app, BrowserWindow, globalShortcut, screen, nativeTheme }) => {
       const w = BrowserWindow.getAllWindows()[0];
       return {
@@ -50,6 +52,7 @@ const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS
     await sleep(800);
     const nb = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
     log(nb.height > 300 && nb.y >= wa.y, "Sign-in panel opens fully on screen", JSON.stringify(nb));
+    await win.waitForSelector("text=Microsoft", { timeout: 10000 }).catch(() => undefined);
     const btns = await win.locator("button").allInnerTexts();
     log(btns.some((t) => /Google/.test(t)) && btns.some((t) => /Microsoft/.test(t)), "Google and Microsoft buttons shown");
     await win.screenshot({ path: shot("3-signin") }); screen("3-signin");
