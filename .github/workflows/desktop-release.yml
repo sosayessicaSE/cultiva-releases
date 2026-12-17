@@ -103,10 +103,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [macos-15-intel, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     # macOS waits for Apple's notarization, which can take a while.
-    timeout-minutes: ${{ matrix.os == 'macos-latest' && 120 || 40 }}
+    timeout-minutes: ${{ startsWith(matrix.os, 'macos') && 120 || 40 }}
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://lebhxnqrhlcjeeclhcvs.supabase.co' }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlYmh4bnFyaGxjamVlY2xoY3ZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMjQwNTQsImV4cCI6MjEwOTkwMDA1NH0.y0nLYMuT31swW0-DHKQ4VYA9w9ednWkpX4_aUvy6Eik' }}
