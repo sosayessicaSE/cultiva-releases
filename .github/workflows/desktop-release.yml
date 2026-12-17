@@ -23,6 +23,10 @@ on:
         description: Branch, tag or commit of sosayessicaSE/cultiva to build
         type: string
         default: main
+      publish:
+        description: Publish the release when every installer is built (false = leave it as a draft to test first)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -198,5 +202,8 @@ jobs:
           for want in mac-arm64.dmg mac-x64.dmg mac-arm64.zip mac-x64.zip win-x64.exe linux-x86_64.AppImage latest.yml latest-mac.yml latest-linux.yml; do
             echo "$names" | grep -q -- "$want" || { echo "::error::Missing $want, not publishing."; exit 1; }
           done
+          if [ "${{ inputs.publish }}" = "false" ]; then
+            echo "Draft $TAG is complete; left unpublished for testing." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
           gh release edit "$TAG" --draft=false --latest
           echo "Published https://github.com/$GH_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
