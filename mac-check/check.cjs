@@ -33,7 +33,7 @@ const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS
       };
     });
     console.log(JSON.stringify(info));
-    log(info.packaged, "App launches", `v${info.version} ${info.arch}`);
+    log(info.packaged && info.version === (process.env.EXPECT_VERSION || info.version), "App launches", `v${info.version} ${info.arch}`);
     log(info.dark === (theme === "dark"), "Uses the Mac appearance (light/dark)", String(info.dark));
     log(info.visible && info.onTop, "Companion line visible, always on top", JSON.stringify(info.bounds));
     log(info.dockVisible === false, "Menu bar app (no Dock icon)");
@@ -62,7 +62,7 @@ const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS
       await win.fill("input[type=email]", "appreview@getcultiva.com");
       await win.click("button[type=submit]");
       const ok = await win.waitForSelector("input.otp", { timeout: 20000 }).then(() => true).catch(() => false);
-      const err = await win.locator(".error").innerText().catch(() => "");
+      const err = await win.locator(".toast").innerText().catch(() => "");
       log(ok, "Send code reaches the live server and shows the code step", err);
       await sleep(600);
       await win.screenshot({ path: shot("4-code-step") }); screen("4-code-step");
@@ -70,10 +70,15 @@ const log = (ok, name, detail = "") => { out.push(ok); console.log(`${ok ? "PASS
       if (ok) {
         await win.fill("input.otp", "000000");
         await win.click("button[type=submit]");
-        await sleep(5000);
-        const e2 = await win.locator(".error").innerText().catch(() => "");
-        log(/code|wrong|expired|invalid/i.test(e2), "Wrong code shows a clear message", e2);
-        await win.screenshot({ path: shot("5-wrong-code") });
+        const t = await win.waitForSelector(".toast--error", { timeout: 10000 }).catch(() => null);
+        await sleep(500);
+        const e2 = t ? await t.innerText() : "";
+        const icon = t ? await win.locator(".toast--error img.toast__icon").evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false) : false;
+        log(/code|wrong|expired|invalid/i.test(e2), "Wrong code shows the new error toast", e2);
+        log(icon, "Toast shows its clay alert icon");
+        await win.screenshot({ path: shot("5-wrong-code-toast") });
+        await sleep(4500);
+        log((await win.locator(".toast--error").count()) === 0, "Toast closes itself after a few seconds");
       }
     }
 

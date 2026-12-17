@@ -16,12 +16,12 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           sw_vers; uname -m
-          gh release download v0.4.3 -R ${{ github.repository }} -p 'Cultiva-0.4.3-mac-x64.dmg'
-          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" Cultiva-0.4.3-mac-x64.dmg
+          gh release download v0.4.4 -R ${{ github.repository }} -p 'Cultiva-0.4.4-mac-x64.dmg'
+          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" Cultiva-0.4.4-mac-x64.dmg
       - name: Gatekeeper and signature
         run: |
-          spctl -a -vv -t open --context context:primary-signature Cultiva-0.4.3-mac-x64.dmg || true
-          hdiutil attach -nobrowse -mountpoint /Volumes/Cultiva Cultiva-0.4.3-mac-x64.dmg
+          spctl -a -vv -t open --context context:primary-signature Cultiva-0.4.4-mac-x64.dmg || true
+          hdiutil attach -nobrowse -mountpoint /Volumes/Cultiva Cultiva-0.4.4-mac-x64.dmg
           ditto /Volumes/Cultiva/Cultiva.app /Applications/Cultiva.app
           hdiutil detach /Volumes/Cultiva
           xattr -l /Applications/Cultiva.app | head -3
@@ -42,12 +42,12 @@ jobs:
       - run: npm i --no-save --no-audit --no-fund playwright@1.49.1
       - name: Light mode
         timeout-minutes: 5
-        run: THEME=light node mac-check/check.cjs
+        run: EXPECT_VERSION=0.4.4 THEME=light node mac-check/check.cjs
       - name: Dark mode
         if: always()
         timeout-minutes: 5
         run: |
-          sleep 2; THEME=dark node mac-check/check.cjs
+          sleep 2; EXPECT_VERSION=0.4.4 THEME=dark node mac-check/check.cjs
       - name: Save screenshots to the branch
         if: always()
         run: |
